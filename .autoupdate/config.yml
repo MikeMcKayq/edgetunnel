@@ -1,0 +1,87 @@
+# edgetunnel 自主更新配置（fork 自有文件，不属于上游同步范围）
+# 由 .github/workflows/auto-update.yml 读取；修改本文件即改变更新行为。
+schema: 1
+
+upstream:
+  repo: cmliu/edgetunnel
+  branch: main
+  git_url: https://github.com/cmliu/edgetunnel.git
+
+target:
+  repo: MikeMcKayq/edgetunnel
+  branch: main
+
+# ---------------------------------------------------------------------------
+# 更新范围（白名单）：只有下列路径会被上游内容覆盖。
+# 上游新增的任何文件都不会自动进入部署，必须显式加入本清单。
+# ---------------------------------------------------------------------------
+sync_allowlist:
+  - _worker.js        # Worker/Pages Functions 主程序
+  - wrangler.toml     # 运行时配置（name / main / compatibility_date / keep_vars）
+  - README.md
+  - CHANGELOG
+  - LICENSE
+  - .gitignore
+  - img.png
+
+# 明确排除：永不从上游同步。
+# .github/ 被排除是关键设计 —— GitHub 会因 fork 中 workflow 文件变更而暂停
+# 定时任务（正是过去 5 个月停更、需手动 Sync Fork 的根因）。
+sync_exclude:
+  - .github/          # fork 自有的 auto-update.yml / rollback.yml
+  - .autoupdate/      # 本配置与 state.json
+
+# ---------------------------------------------------------------------------
+# 受保护的既有配置：更新流程不读取、不修改、不删除。
+# 这些全部保存在 Cloudflare 侧，与代码仓库解耦，因此代码同步天然不会触碰。
+# ---------------------------------------------------------------------------
+protected:
+  pages_project: kst666
+  production_branch: main
+  auto_deploy: true            # CF Pages 已启用：push main 即自动构建部署
+  build_command: ""            # 无构建命令，直接部署 _worker.js
+  build_output_dir: ""
+  root_dir: ""
+  env_vars:
+    - ADMIN                    # 后台管理密码（值仅存于 CF 环境变量，不入仓库）
+  bindings:
+    - "KV -> KV 命名空间"       # 变量名 KV，绑定名不可修改
+  custom_domains:
+    - myjiedian.de5.net
+    - kst666.pages.dev
+  kv_data: "后台配置、订阅、日志等均存于 CF KV 命名空间，代码更新不读写、不清空"
+  note: "禁止在更新流程中使用 wrangler deploy、CF API 写操作或 force push"
+
+# ---------------------------------------------------------------------------
+# 触发条件
+# ---------------------------------------------------------------------------
+triggers:
+  schedule: "0 0 * * *"                 # 每天 UTC 00:00（北京时间 08:00）自动检查
+  workflow_dispatch: true               # GitHub 手动立即执行，支持 dry_run / force
+  repository_dispatch: "upstream-update" # 外部定时驱动（WorkBuddy automation）调用
+  change_condition: "上游 main 在 sync_allowlist 内的任一文件 blob 与 fork main 不同"
+  no_change_behavior: "不产生提交、不触发部署"
+
+# ---------------------------------------------------------------------------
+# 更新后校验
+# ---------------------------------------------------------------------------
+health_check:
+  url: https://myjiedian.de5.net/
+  expect_status: 200
+  admin_url: https://myjiedian.de5.net/admin
+  admin_accept_status: [200, 302]
+  poll_interval_seconds: 20
+  timeout_seconds: 600
+  commit_status_context_hint: "Cloudflare Pages"  # GitHub commit status，失败时立即判失败
+
+# ---------------------------------------------------------------------------
+# 失败与回滚
+# ---------------------------------------------------------------------------
+rollback:
+  strategy: restore-last-known-good
+  anchor_file: .autoupdate/state.json      # last_known_good 字段 = 更新前的 main SHA
+  anchor_branch: backup/pre-autoupdate     # 一次性人工兜底分支（当前生产版本）
+  on_pre_push_failure: "不改动仓库，仅告警；当前部署保持原样"
+  on_post_push_failure: "自动把 sync_allowlist 文件恢复至 last_known_good 并 push，触发 CF Pages 回滚部署"
+  on_conflict: "不使用 force push；重试 rebase 一次，仍失败则告警并保留现状"
+  manual_rollback: ".github/workflows/rollback.yml (workflow_dispatch)"
