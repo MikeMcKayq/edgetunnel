@@ -56,9 +56,9 @@ protected:
 # 触发条件
 # ---------------------------------------------------------------------------
 triggers:
-  schedule: "0 0 * * *"                 # 每天 UTC 00:00（北京时间 08:00）自动检查
-  workflow_dispatch: true               # GitHub 手动立即执行，支持 dry_run / force
-  repository_dispatch: "upstream-update" # 外部定时驱动（WorkBuddy automation）调用
+  schedule: "disabled"                   # 原 "0 0 * * *"（每天 UTC 00:00）已停用；CF 项目封禁期间禁止自动触发
+  workflow_dispatch: true               # 主方式：GitHub 手动立即执行，支持 dry_run / force
+  repository_dispatch: "upstream-update" # 保留事件入口，供人工按需调用（非定时驱动）
   change_condition: "上游 main 在 sync_allowlist 内的任一文件 blob 与 fork main 不同"
   no_change_behavior: "不产生提交、不触发部署"
   deploy_fallback: "GitHub Secret CF_DEPLOY_HOOK -> Cloudflare Pages Deploy Hook（POST 仅触发构建，不改任何配置）"

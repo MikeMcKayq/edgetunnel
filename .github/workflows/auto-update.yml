@@ -1,12 +1,13 @@
 name: Auto Update (Upstream Sync)
 
-# 自主更新：自动检查上游 cmliu/edgetunnel 的变更并同步到本 fork 的 main。
+# 自主更新：检查上游 cmliu/edgetunnel 的变更并同步到本 fork 的 main。
 # 详细范围、触发条件与回滚策略见 .autoupdate/config.yml 和 UPDATE.md。
 # 本文件属于 fork 自有文件，永不被上游同步覆盖。
 
 on:
-  schedule:
-    - cron: "0 0 * * *" # 每天 UTC 00:00（北京时间 08:00）
+  # schedule 已停用（原为每天 UTC 00:00）：CF Pages 项目 kst666 被平台级封禁
+  # （错误码 8000119），自动运行只会反复调用被封的 Deploy Hook 并触发回滚。
+  # 需要更新时由人工在 Actions 里 Run workflow，或发送 repository_dispatch 事件。
   workflow_dispatch:
     inputs:
       dry_run:

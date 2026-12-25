@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "last_known_good": "edbda2db4a5d3bbf49a2c61b27ea16a4591e746a",
+  "last_known_good": "c836791fe620a6bd7a12e388805ebd6e819c95a0",
   "upstream_sha": "fc736822f42c8fe3ce400ae6c638471fdcf459c6",
   "sync_scope": "_worker.js wrangler.toml README.md CHANGELOG LICENSE .gitignore img.png",
-  "updated_at": "2026-12-25T12:14:21Z",
-  "trigger": "auto-rollback",
-  "note": "上一次自动更新未通过校验，已恢复至 last_known_good"
+  "updated_at": "2026-12-25T12:44:26Z",
+  "trigger": "manual-version-update",
+  "note": "手动同步至上游最新版本 2026-12-15 15:09:14（上游 fc736822）；定时自动化已取消，本次未触发部署，因 CF Pages 项目 kst666 处于平台封禁状态（8000119）。last_known_good 为更新前的 main SHA，可作为回滚锚点。"
 }
