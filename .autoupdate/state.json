@@ -3,6 +3,7 @@
   "last_known_good": "edbda2db4a5d3bbf49a2c61b27ea16a4591e746a",
   "upstream_sha": "fc736822f42c8fe3ce400ae6c638471fdcf459c6",
   "sync_scope": "_worker.js wrangler.toml README.md CHANGELOG LICENSE .gitignore img.png",
-  "updated_at": "2026-12-25T12:14:06Z",
-  "trigger": "workflow_dispatch"
+  "updated_at": "2026-12-25T12:14:21Z",
+  "trigger": "auto-rollback",
+  "note": "上一次自动更新未通过校验，已恢复至 last_known_good"
 }
