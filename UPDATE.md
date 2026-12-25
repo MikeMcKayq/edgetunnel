@@ -121,26 +121,48 @@ Cloudflare 环境变量、KV 绑定、KV 数据与自定义域；不使用 force
    未配置时退回依赖 Git 自动部署。也可在 CF Pages 设置里重新连接 Git 仓库修复原链路。
 
 > 已安装应用 `Cloudflare Workers and Pages`（installation 93207753）权限为「所有仓库 +
-> 读写」，授权本身正常；问题出在 push 事件到 CF Pages 的部署触发链路。
+> 读写」，授权本身正常；问题出在平台侧，见下节。
 
-**验证清单**
+### 当前已知阻断（2026-12-25 实测）
 
-- [ ] Actions → `Auto Update (Upstream Sync)` → `Run workflow`，勾选 `dry_run`：
-  应列出 7 个待更新文件且**不产生提交**，CF Pages 部署列表无新部署。
-- [ ] 取消 `dry_run` 手动运行一次：应生成 `chore(auto-update): sync …` 提交，
-  CF Pages 出现新部署且状态为成功。
-- [ ] 访问 `https://myjiedian.de5.net/`（200）与 `/admin`（302 → 登录页），
-  用原 `ADMIN` 密码登录，确认后台配置、订阅内容与 KV 数据仍在。
-- [ ] 在 CF Pages `kst666` → 设置中核对：`ADMIN` 变量、`KV` 绑定、自定义域、
-  生产分支 `main`、自动部署均保持原值。
-- [ ] 再次运行 `Auto Update`：应输出「更新范围内无变更，跳过」，不产生提交、不部署。
+调用新建的 Deploy Hook 时，Cloudflare 返回：
+
+```
+HTTP 400 / code 8000119
+"Your Pages project has been blocked. Contact abusereply@cloudflare.com."
+```
+
+这解释了为什么 push main 不产生 commit status / check run、Deploy Hook 也无法触发构建：
+**Pages 项目 `kst666` 被 Cloudflare 平台侧封禁**，不是 Git 集成或工作流配置问题。
+
+- 现有部署仍可访问（`/` 200、`/admin` 302），线上服务未中断。
+- 代码同步链路完整可用；部署环节需 Cloudflare 解除封禁（联系 abusereply@cloudflare.com 申诉）。
+- 解封后无需改动任何代码或配置：每日定时检查会自动完成「同步 → 推送 → Hook 触发部署 → 健康校验」。
+- 2026-12-25 的首次真实更新实测：同步与推送成功，Hook 因封禁失败，
+  **自动回滚按设计生效**，业务代码已恢复至已知良好版本（Version 2026-07-29 23:57:34），
+  `last_known_good = edbda2db4a5d3bbf49a2c61b27ea16a4591e746a`。
+
+---
+
+## 7. 验证清单
+
+- [x] Actions → `Auto Update (Upstream Sync)` → `Run workflow`，勾选 `dry_run`：
+  已实测通过（run 51780711725），列出待更新文件且不产生提交。
+- [x] 取消 `dry_run` 手动运行一次：已实测（run 51783310210），
+  同步、`node --check` 校验、推送 main 均成功；Deploy Hook 因项目封禁返回 400，
+  自动回滚 job 按设计生效并生成 `rollback(auto-update): …` 提交。
+- [ ] **待 Cloudflare 解封后**：重跑 `Auto Update`，确认 Deploy Hook 返回 2xx、
+  CF Pages 出现新部署且状态成功、`_worker.js` 版本变为上游的 `2026-12-15 15:09:14`。
+- [x] 访问 `https://myjiedian.de5.net/`（200）与 `/admin`（302）正常；
+  ADMIN 变量、`KV` 绑定、自定义域、生产分支 `main`、自动部署均保持原值。
+- [ ] 再次运行 `Auto Update`：解封并成功部署后应输出「更新范围内无变更，跳过」。
 - [ ] 回滚演练：Actions → `Rollback`，`target_sha` 填 `0b5877f` 会回到改造前版本；
   演练后重新运行 `Auto Update` 即可回到最新版。
 - [ ] 检查 `backup/pre-autoupdate` 分支存在且指向 `0b5877f`。
 
 ---
 
-## 7. 文件清单
+## 8. 文件清单
 
 | 文件 | 作用 |
 | --- | --- |
