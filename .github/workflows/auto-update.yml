@@ -184,7 +184,13 @@ jobs:
             # Git 自动部署失效时，用 Pages Deploy Hook 显式触发一次构建。
             # 该 Hook 只触发构建，不修改任何既有配置、绑定或 KV 数据。
             echo "调用 Cloudflare Pages Deploy Hook 触发构建"
-            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
+            HTTP="$(curl -sS -o /tmp/cf_hook_resp.json -w '%{http_code}' -X POST "$CF_HOOK" || echo 000)"
+            if [[ "$HTTP" != 2* ]]; then
+              echo "::error::Deploy Hook 返回 HTTP $HTTP，部署未触发"
+              cat /tmp/cf_hook_resp.json 2>/dev/null || true
+              exit 1
+            fi
+            echo "Deploy Hook 已接受（HTTP $HTTP）"
           else
             echo "未配置 CF_DEPLOY_HOOK，依赖 CF Pages 的 Git 自动部署（生产分支 main）"
           fi
@@ -299,7 +305,12 @@ jobs:
           set -euo pipefail
           if [ -n "$CF_HOOK" ]; then
             echo "调用 Cloudflare Pages Deploy Hook 触发回滚构建"
-            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
+            HTTP="$(curl -sS -o /tmp/cf_hook_resp.json -w '%{http_code}' -X POST "$CF_HOOK" || echo 000)"
+            if [[ "$HTTP" != 2* ]]; then
+              echo "::error::回滚 Deploy Hook 返回 HTTP $HTTP"
+              cat /tmp/cf_hook_resp.json 2>/dev/null || true
+              exit 1
+            fi
           fi
 
       - name: 回滚后健康校验
