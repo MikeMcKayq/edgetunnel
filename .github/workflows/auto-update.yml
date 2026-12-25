@@ -174,6 +174,21 @@ jobs:
           echo "pushed=true" >> "$GITHUB_OUTPUT"
           echo "已推送 $SHA，CF Pages 自动部署已启用（生产分支 main）"
 
+      - name: 兜底触发 CF Pages 部署（如配置了 Deploy Hook）
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          CF_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CF_HOOK" ]; then
+            # Git 自动部署失效时，用 Pages Deploy Hook 显式触发一次构建。
+            # 该 Hook 只触发构建，不修改任何既有配置、绑定或 KV 数据。
+            echo "调用 Cloudflare Pages Deploy Hook 触发构建"
+            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
+          else
+            echo "未配置 CF_DEPLOY_HOOK，依赖 CF Pages 的 Git 自动部署（生产分支 main）"
+          fi
+
       - name: 等待部署并做健康校验
         if: steps.push.outputs.pushed == 'true'
         run: |
@@ -275,6 +290,16 @@ jobs:
               git push origin "HEAD:${TARGET_BRANCH}"
             fi
             echo "已推送回滚，CF Pages 将自动重新部署至已知良好版本"
+          fi
+
+      - name: 兜底触发回滚部署（如配置了 Deploy Hook）
+        env:
+          CF_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CF_HOOK" ]; then
+            echo "调用 Cloudflare Pages Deploy Hook 触发回滚构建"
+            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
           fi
 
       - name: 回滚后健康校验
