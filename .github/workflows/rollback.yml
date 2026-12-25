@@ -91,6 +91,15 @@ jobs:
           fi
           echo "已推送，CF Pages 自动部署将恢复线上版本"
 
+      - name: 兜底触发回滚部署（如配置了 Deploy Hook）
+        env:
+          CF_HOOK: ${{ secrets.CF_DEPLOY_HOOK }}
+        run: |
+          set -euo pipefail
+          if [ -n "$CF_HOOK" ]; then
+            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
+          fi
+
       - name: 回滚后健康校验
         run: |
           set -euo pipefail
