@@ -61,6 +61,7 @@ triggers:
   repository_dispatch: "upstream-update" # 外部定时驱动（WorkBuddy automation）调用
   change_condition: "上游 main 在 sync_allowlist 内的任一文件 blob 与 fork main 不同"
   no_change_behavior: "不产生提交、不触发部署"
+  deploy_fallback: "GitHub Secret CF_DEPLOY_HOOK -> Cloudflare Pages Deploy Hook（POST 仅触发构建，不改任何配置）"
 
 # ---------------------------------------------------------------------------
 # 更新后校验
