@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "last_known_good": "0b5877f61a2e5acafa8afb93525c679977b2fef9",
+  "last_known_good": "edbda2db4a5d3bbf49a2c61b27ea16a4591e746a",
   "upstream_sha": "fc736822f42c8fe3ce400ae6c638471fdcf459c6",
-  "updated_at": "2026-12-25T11:20:00Z",
-  "trigger": "initial-setup",
-  "note": "last_known_good 是最近一次确认可正常运行的 main 提交；auto-update 在推送前会把它设为更新前的 main SHA。"
+  "sync_scope": "_worker.js wrangler.toml README.md CHANGELOG LICENSE .gitignore img.png",
+  "updated_at": "2026-12-25T12:14:06Z",
+  "trigger": "workflow_dispatch"
 }
