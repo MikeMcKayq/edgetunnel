@@ -1,29 +1,40 @@
-name: Upstream Sync (DEPRECATED)
-
-# 旧版同步工作流已停用，由 .github/workflows/auto-update.yml 接管。
-#
-# 停用原因：
-#   1) 本文件原先使用 aormsby/fork-sync-with-upstream-action 同步整个仓库，
-#      会把上游 .github/workflows/ 的变更带入 fork；GitHub 因此对 fork 的
-#      定时任务做了暂停处理，导致自动同步失效、必须手动 Sync Fork。
-#   2) 上游新版 sync.yml 在内容一致时会 git reset --hard + force push，
-#      会抹掉 fork 自有的更新机制与配置。
-#
-# auto-update.yml 采用白名单同步业务文件、显式排除 .github/ 与 .autoupdate/，
-# 从根因上避免上述问题。本文件保留仅为占位，不参与任何定时或自动同步。
-
-on:
-  workflow_dispatch:
+name: Upstream Sync
 
 permissions:
-  contents: read
+  contents: write
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # every day
+  workflow_dispatch:
 
 jobs:
-  deprecated:
-    name: 提示（不执行任何同步）
+  sync_latest_from_upstream:
+    name: Sync latest commits from upstream repo
     runs-on: ubuntu-latest
+    if: ${{ github.event.repository.fork }}
+
     steps:
-      - name: 说明
+      # Step 1: run a standard checkout action
+      - name: Checkout target repo
+        uses: actions/checkout@v6
+
+      # Step 2: run the sync action
+      - name: Sync upstream changes
+        id: sync
+        uses: aormsby/fork-sync-with-upstream-action@v3.4.3
+        with:
+          upstream_sync_repo: cmliu/edgetunnel
+          upstream_sync_branch: main
+          target_sync_branch: main
+          target_repo_token: ${{ secrets.GITHUB_TOKEN }} # automatically generated, no need to set
+
+          # Set test_mode true to run tests instead of the true action!!
+          test_mode: false
+
+      - name: Sync check
+        if: failure()
         run: |
-          echo "::warning::此工作流已停用。请使用 Actions -> Auto Update (Upstream Sync) 手动触发，或等待每日自动检查。"
-          echo "配置与策略见 .autoupdate/config.yml 与 UPDATE.md。"
+          echo "[Error] 由于上游仓库的 workflow 文件变更，导致 GitHub 自动暂停了本次自动更新，你需要手动 Sync Fork 一次，详细教程请查看项目README.md "
+          echo "[Error] Due to a change in the workflow file of the upstream repository, GitHub has automatically suspended the scheduled automatic update. You need to manually sync your fork. Please refer to the project README.md for instructions. "
+          exit 1
