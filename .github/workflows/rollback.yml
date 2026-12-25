@@ -97,7 +97,12 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "$CF_HOOK" ]; then
-            curl -fsS -X POST "$CF_HOOK" || { echo "::error::Deploy Hook 调用失败"; exit 1; }
+            HTTP="$(curl -sS -o /tmp/cf_hook_resp.json -w '%{http_code}' -X POST "$CF_HOOK" || echo 000)"
+            if [[ "$HTTP" != 2* ]]; then
+              echo "::error::Deploy Hook 返回 HTTP $HTTP"
+              cat /tmp/cf_hook_resp.json 2>/dev/null || true
+              exit 1
+            fi
           fi
 
       - name: 回滚后健康校验
