@@ -79,6 +79,7 @@
 4. **推送前校验**：`_worker.js` 非空且 `node --check` 语法通过（复制为 `.mjs` 以适配 ESM）、`wrangler.toml` 含 `name` 与 `main`。
 5. 写入 `.autoupdate/state.json`，其中 `last_known_good = before`。
 6. 提交并 push 到 `main` → CF Pages 自动构建部署。冲突时 `pull --rebase` 重试一次，不使用 force push。
+   若配置了 `CF_DEPLOY_HOOK`，随后 `POST` Deploy Hook 兜底触发一次构建（仅构建，不改配置）。
 7. **部署后校验**（最长 10 分钟，每 20 秒轮询）：
    - 读 GitHub commit status，若 Cloudflare Pages 明确报 `failure`/`error` → 立即失败；
    - `https://myjiedian.de5.net/` 返回 200 且 `/admin` 返回 200 或 302 → 成功。
@@ -104,13 +105,23 @@ Cloudflare 环境变量、KV 绑定、KV 数据与自定义域；不使用 force
 
 ## 6. 必要的一次性配置与验证要点
 
-> GitHub 对 fork 仓库的 Actions 有默认限制，以下两项需要你在 fork 上确认一次，
-> 否则 `schedule` 与 `push` 不会生效（外部 WorkBuddy 定时驱动不受此限制）。
+> GitHub 对 fork 仓库的 Actions 有默认限制，且实测发现 CF Pages 的 Git 自动部署
+> 当前未响应 push（新提交无 commit status、无 check run）。以下三项需要确认一次，
+> 否则 `schedule`、push 或自动部署不会生效（外部 WorkBuddy 定时驱动不受前两项限制）。
 
 1. `https://github.com/MikeMcKayq/edgetunnel/settings/actions`
-   - Actions permissions → **Allow all actions and reusable workflows**
-   - Workflow permissions → **Read and write permissions**（`GITHUB_TOKEN` 需能 push main）
-2. 确认 `Auto Update (Upstream Sync)` 工作流未被停用（Actions 列表可见、非 disabled）。
+   - Actions permissions → **Allow all actions and reusable workflows**（已确认）
+   - Workflow permissions → 当前为「读取存储库内容和软件包权限」（只读），
+     需改为 **读写权限**，否则 `GITHUB_TOKEN` 无法 push main，工作流必然失败。
+2. 确认 `Auto Update (Upstream Sync)` 工作流未被停用
+   （已确认 4 个工作流均为 `active`）。
+3. **部署触发兜底**：CF Pages 设置 →「部署挂钩」创建 Deploy Hook，
+   把 URL 存为 fork 的 GitHub Actions Secret `CF_DEPLOY_HOOK`。
+   工作流在推送后会 `POST` 该 Hook 显式触发构建（仅构建，不改任何配置、绑定或数据）；
+   未配置时退回依赖 Git 自动部署。也可在 CF Pages 设置里重新连接 Git 仓库修复原链路。
+
+> 已安装应用 `Cloudflare Workers and Pages`（installation 93207753）权限为「所有仓库 +
+> 读写」，授权本身正常；问题出在 push 事件到 CF Pages 的部署触发链路。
 
 **验证清单**
 
